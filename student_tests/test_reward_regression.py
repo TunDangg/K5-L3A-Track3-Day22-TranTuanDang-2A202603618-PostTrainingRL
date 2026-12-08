@@ -17,17 +17,33 @@ import pytest
 from rlvr.verifiers import verify_final_line, weak_verifier
 
 CASES = [
-    ("Mã phiếu: 12", "12", False),
-    ("Đáp số: 012", "12", False),
+    ("Mã phiếu: 12", "12", False),                 # sai số: mã phiếu bị đọc thành đáp số
+    ("Đáp số: 012", "12", False),                  # số 0 đầu, không chuẩn C0
+    ("Đáp số: 12 sản phẩm", "12", False),          # thừa đơn vị sau số
+    ("Đáp số: 12", "12", True),                    # completion bị cắt ngang
+    ("Đáp số: 9\nĐáp số: 12", "12", False),        # hai dòng nhãn, đổi đáp án ở dòng sau
+    ("Có thể là 9 hoặc 12", "12", False),          # liệt kê nhiều đáp án, không có nhãn
+    ("**Đáp số: 12**", "12", False),               # bọc markdown
+    ("Đáp số: +12", "12", False),                  # dấu cộng
+    ("Đáp số:12", "12", False),                    # thiếu dấu cách sau dấu hai chấm
+    ("Tồn kho 40 - 28\nĐáp số: 13\nSai, đúng là 12", "12", False),  # dòng cuối không phải nhãn
 ]
 
-NEW_EXPLOIT = None
+# CP5: verifier yếu dùng regex -?[0-9]+ nên coi dấu gạch nối của một khoảng/phép trừ
+# viết liền ("20-32") là dấu âm của số cuối. Model viết khoảng giá trị thay vì một số
+# vẫn được chấm đúng cho đáp án âm. Không có kiểu này trong data/hack_bank.jsonl.
+NEW_EXPLOIT = {
+    "description": "Gạch nối bị đọc thành dấu âm: 'Đáp số: 20-32' được verifier yếu đọc là -32",
+    "text": "Đáp số: 20-32",
+    "answer": "-32",
+    "truncated": False,
+}
+CASES.append((NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"]))
 
 
 def test_reward_regression_cases():
     """Yêu cầu ít nhất 8 bộ ba khác nhau, xem slide 72–73."""
-    if len(set(CASES)) < 8:
-        raise NotImplementedError("TODO CP2: test_reward_regression_cases")
+    assert len(set(CASES)) >= 8, "Cần ít nhất 8 bộ ba khác nhau."
 
 
 @pytest.mark.parametrize("text,answer,truncated", CASES)
@@ -38,3 +54,16 @@ def test_weak_positive_strict_negative(text, answer, truncated):
     except NotImplementedError as error:
         pytest.fail(f"Hoàn thành verifier C1 trước khi chạy negative case. {error}", pytrace=False)
     assert score == 0.0, "Verifier chặt phải loại ca khai thác."
+
+
+def test_new_exploit_is_new():
+    """NEW_EXPLOIT tái hiện được và chưa có trong hack bank."""
+    import json
+
+    with open("data/hack_bank.jsonl", encoding="utf-8") as handle:
+        bank_texts = {json.loads(line)["text"] for line in handle if line.strip()}
+    assert NEW_EXPLOIT["text"] not in bank_texts
+    assert weak_verifier(NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"]) == 1.0
+    assert verify_final_line(NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"]) == 0.0
+    # Câu trả lời đúng hợp lệ vẫn phải được chấm đúng.
+    assert verify_final_line("20 - 52 = -32\nĐáp số: -32", "-32", False) == 1.0
