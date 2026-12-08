@@ -96,9 +96,11 @@ Với bài tồn kho này, RLVR phù hợp vì đáp án là một số nguyên 
   - Viết code các hàm TODO trong `rlvr/data.py`, `verifiers.py`, `rewards.py`, `objectives.py`, `profiles.py`, `dynamic_sampling.py`, `metrics.py`, `hacking.py`, cùng các negative case và `NEW_EXPLOIT` trong `student_tests/test_reward_regression.py`.
   - Hướng dẫn chạy notebook Colab; giải nén kết quả, chạy `check-run`, `trace`, `eval`, `lock-protocol`, `hacking`; commit và push.
   - Trích số liệu từ log hoặc kết quả và soạn bản nháp `submission/REPORT.md` và `submission/REFLECTION.md`.
+  - Viết code và test bonus S3 (verifier JSON) và S4 (Dr. GRPO) trong `submission/stretch/`.
 - **Quyết định do mình đưa ra:** chọn bộ 5 threshold trong `ACCEPTANCE.yaml` (theo gợi ý được giải thích, chốt trên dev trước khi chạy held-out); tự chạy train trên GPU Colab.
 - **Cách kiểm lại:**
   - Toàn bộ test công khai qua (`python run.py test`: 84 passed); `check CP0`–`CP5` đều đạt, kể cả `--with-own` cho CP3 và CP4.
+  - Test bonus: `.venv/bin/python -m pytest submission/stretch -q` cho kết quả 37 passed; các số trong ví dụ tính tay của S4 được kiểm bằng test.
   - `trace` tính lại reward và advantage từ code của mình, khớp với log train (sai lệch ≤ 1,5e-7).
   - Mọi con số trong báo cáo được trích trực tiếp từ `results/*.json` và `results/own/*.jsonl` bằng script, kèm tên tệp và step hoặc ID.
   - Mình đã đọc lại code và báo cáo, và giải thích được từng hàm.
